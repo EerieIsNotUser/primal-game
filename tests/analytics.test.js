@@ -32,7 +32,7 @@ const analytics = require('../commands/analytics');
   if (fs.existsSync(siteFile)) {
     const src = fs.readFileSync(siteFile, 'utf8');
     const site = [...src.matchAll(/P\('([^']+)', '([^']+)', '([^']+)', '([^']+)'/g)].map(m => ({ key: m[1], label: m[2], path: m[3], group: m[4] }));
-    assert.deepStrictEqual(PAGES, site, 'the bot and the website list the same pages');
+    assert.deepStrictEqual(PAGES.map(({ own, ...p }) => p), site, 'the bot and the website list the same pages');
   } else console.log('(website folder not next to this one: copy check skipped)');
 
   // ── the picker ──
@@ -119,7 +119,7 @@ const analytics = require('../commands/analytics');
     const j = c.data.toJSON();
     assert.match(j.name, /^[a-z0-9_-]{1,32}$/);
     assert.ok(j.description.length >= 5 && j.description.length <= 100, `${j.name}: description length`);
-    assert.ok((j.options ?? []).length === 0 || ['forecast', 'rankflow'].includes(j.name), `${j.name}: takes no options`);
+    assert.ok((j.options ?? []).length === 0 || c.lab || ['forecast', 'rankflow'].includes(j.name), `${j.name}: takes no options`);
     assert.ok(find(c.page.key), `${j.name}: its page exists`);
     asked = [];
     const i = interaction(null);
@@ -131,6 +131,29 @@ const analytics = require('../commands/analytics');
   }
   assert.strictEqual(new Set(singles.map(c => c.page.key)).size, singles.length, 'no page has two commands');
   assert.throws(() => require('../modules/pageCommand').pageCommand({ name: 'x', description: 'y', page: 'nope' }), /unknown analytics page/);
+
+  // ── the lab commands ──
+  const lab = commands.filter(c => c.lab);
+  assert.strictEqual(lab.length, 13, 'thirteen lab commands');
+  for (const c of lab) {
+    const j = c.data.toJSON(), req = (j.options ?? []).map(o => !!o.required);
+    assert.deepStrictEqual(req, [...req].sort((a, b) => Number(b) - Number(a)), `${j.name}: required options come first`);
+    assert.ok(c.page.own && c.page.group === 'lab', `${j.name}: its page is a lab page`);
+  }
+  assert.ok(!search('versus').some(r => r.value === 'versus') && !search('').some(r => r.value === 'dossier'), 'lab pages are not in the /analytics picker');
+  const oi = (strings, ints) => { const i = interaction(null); i.options = { getString: k => strings[k] ?? null, getInteger: k => ints[k] ?? null, getFocused: () => '' }; return i; };
+  const versusCmd = require('../commands/versus'), duoCmd = require('../commands/duo'), mvpCmd = require('../commands/mvpboard'), wxCmd = require('../commands/weatherpicks');
+  let got = [];
+  const ask = async (cmd, strings, ints = {}) => { got = []; await cmd.execute(oi(strings, ints), { fetchImage: async p => { got.push(p); return png; } }); return got; };
+  assert.deepStrictEqual(await ask(versusCmd, { item: 'Anky', item2: 'Spino', type: 'dino' }), [{ kind: 'page', page: 'versus', type: 'dino', item: 'Anky', item2: 'Spino' }]);
+  assert.deepStrictEqual(await ask(duoCmd, { dino: 'Raptor' }), [{ kind: 'page', page: 'duo', item: 'Raptor' }], '/duo sends the dinosaur as item');
+  assert.deepStrictEqual(await ask(mvpCmd, { type: 'weapon' }, { days: 14 }), [{ kind: 'page', page: 'mvp-board', type: 'weapon', days: 14 }]);
+  assert.deepStrictEqual(await ask(wxCmd, { weather: 'Hurricane' }), [{ kind: 'page', page: 'weather-picks', weather: 'Hurricane' }]);
+  assert.strictEqual((await ask(require('../commands/newitems'), {})).length, 1);
+  // a plain sentence from the site (an item that matches nothing) reaches the user
+  const missing = oi({ item: 'Nope', item2: 'Anky' }, {});
+  await versusCmd.execute(missing, { fetchImage: async () => { throw new SiteImageError('bad', { status: 400, userMessage: 'I could not find an item called "Nope".' }); } });
+  assert.strictEqual(missing.sent[1], 'I could not find an item called "Nope".');
 
   // ── the signed request: no photo kind, a 502 keeps the generic sentence ──
   const NOW = Date.parse('2026-11-27T20:30:00Z');

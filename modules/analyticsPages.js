@@ -12,11 +12,12 @@ const GROUPS = [
   ['items', 'Items and loadouts'],
   ['game', 'Game and players'],
   ['tools', 'Tools'],
+  ['lab', 'Lab'],
 ];
 
 // Pages that have a drawn card (website lib/botImage/pagecards): they are posted as kind "page"; the others are still photographed.
 // Copy of the website's DRAWN_KEYS in lib/botImage/pages.js: change both together (a test compares them).
-const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder', 'rank-odds', 'change-points', 'stability', 'confidence', 'daily-range', 'period-compare', 'pick-vs-win', 'meta-diversity', 'move-together', 'patch-slope', 'beeswarm', 'stripes', 'meta-horizon', 'meta-health', 'watchlist', 'weather', 'map-jungle', 'map-canyon', 'map-cavern', 'map-park', 'item-twins', 'clusters', 'skill-gap', 'gap-response', 'round-check', 'data-health', 'data-atlas', 'discovery', 'loadouts', 'squad', 'damage', 'equipment', 'kit-trends', 'forecast', 'rank-flow']);
+const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder', 'rank-odds', 'change-points', 'stability', 'confidence', 'daily-range', 'period-compare', 'pick-vs-win', 'meta-diversity', 'move-together', 'patch-slope', 'beeswarm', 'stripes', 'meta-horizon', 'meta-health', 'watchlist', 'weather', 'map-jungle', 'map-canyon', 'map-cavern', 'map-park', 'item-twins', 'clusters', 'skill-gap', 'gap-response', 'round-check', 'data-health', 'data-atlas', 'discovery', 'loadouts', 'squad', 'damage', 'equipment', 'kit-trends', 'forecast', 'rank-flow', 'versus', 'dossier', 'specialists', 'skill-curve', 'weather-picks', 'item-clock', 'level-grid', 'mvp-board', 'duo', 'new-items', 'spotlight', 'patch-impact', 'mode-gap']);
 
 const PAGES = [
   { key: 'glance', label: 'At a glance', path: '/dashboard/simple', group: 'balance' },
@@ -77,6 +78,19 @@ const PAGES = [
   { key: 'round-check', label: 'Round check', path: '/dashboard/round-check', group: 'tools' },
   { key: 'data-health', label: 'Data health', path: '/dashboard/data-health', group: 'tools' },
   { key: 'data-atlas', label: 'Data atlas', path: '/dashboard/data-atlas', group: 'tools' },
+  { key: 'versus', label: 'Versus', path: '/dashboard/compare', group: 'lab', own: true },
+  { key: 'dossier', label: 'Item dossier', path: '/dashboard/item', group: 'lab', own: true },
+  { key: 'specialists', label: 'Map specialists', path: '/dashboard/maps', group: 'lab', own: true },
+  { key: 'skill-curve', label: 'Skill curve', path: '/dashboard/lobby', group: 'lab', own: true },
+  { key: 'weather-picks', label: 'Weather picks', path: '/dashboard/weather', group: 'lab', own: true },
+  { key: 'item-clock', label: 'Item clock', path: '/dashboard/item-timing', group: 'lab', own: true },
+  { key: 'level-grid', label: 'Level grid', path: '/dashboard/level-ladder', group: 'lab', own: true },
+  { key: 'mvp-board', label: 'MVP board', path: '/dashboard/equipment', group: 'lab', own: true },
+  { key: 'duo', label: 'Duo partners', path: '/dashboard/double-trouble', group: 'lab', own: true },
+  { key: 'new-items', label: 'New items', path: '/dashboard/whats-new', group: 'lab', own: true },
+  { key: 'spotlight', label: 'Spotlight', path: '/dashboard/pick-win-path', group: 'lab', own: true },
+  { key: 'patch-impact', label: 'Patch impact', path: '/dashboard/patch-log', group: 'lab', own: true },
+  { key: 'mode-gap', label: 'Mode gap', path: '/dashboard/double-trouble', group: 'lab', own: true },
 ];
 
 const GROUP_NAME = new Map(GROUPS);
@@ -88,11 +102,12 @@ const find = key => BY_KEY.get(String(key ?? '')) ?? null;
 function search(query, limit = 25) {
   const q = String(query ?? '').trim().toLowerCase();
   const row = p => ({ name: `${p.label} (${GROUP_NAME.get(p.group)})`.slice(0, 100), value: p.key });
-  if (!q) return PAGES.slice(0, limit).map(row);
+  const listed = PAGES.filter(p => !p.own);   // lab pages have their own commands and need their own options
+  if (!q) return listed.slice(0, limit).map(row);
   const hay = p => `${p.label} ${p.key.replace(/-/g, ' ')} ${GROUP_NAME.get(p.group)}`.toLowerCase();
   const words = s => s.split(/[^a-z0-9]+/).filter(Boolean);
   const starts = [], inside = [];
-  for (const p of PAGES) {
+  for (const p of listed) {
     const h = hay(p);
     if (!h.includes(q)) continue;
     (words(h).some(w => w.startsWith(q)) || h.startsWith(q) ? starts : inside).push(p);

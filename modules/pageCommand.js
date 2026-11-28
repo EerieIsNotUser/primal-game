@@ -15,6 +15,7 @@ async function postPage(interaction, deps, page, tag, opts = {}) {
   if (opts.days) extra.days = opts.days;
   if (opts.item) extra.item = String(opts.item).slice(0, 60);
   if (opts.weeks) extra.weeks = opts.weeks;
+  for (const k of ['item2', 'map', 'weather', 'mode']) if (opts[k]) extra[k] = String(opts[k]).slice(0, 60);
   return reply(interaction, deps, {
     params: { kind: 'page', page: page.key, ...extra },
     file: `${page.key}.png`,
@@ -48,4 +49,25 @@ function pageCommand({ name, description, page: key }) {
   };
 }
 
-module.exports = { postPage, pageCommand };
+// A command for one lab card with its own options. options: [{ kind: 'string' | 'integer', name, param (what the site calls it), description, required, choices }].
+// Required options come first, as Discord asks.
+function labCommand({ name, description, page: key, options = [] }) {
+  const page = find(key);
+  if (!page) throw new Error(`unknown analytics page: ${key}`);
+  const data = new SlashCommandBuilder().setName(name).setDescription(description.slice(0, 100));
+  for (const o of [...options].sort((a, b) => Number(!!b.required) - Number(!!a.required))) {
+    const add = opt => { opt.setName(o.name).setDescription(o.description.slice(0, 100)).setRequired(!!o.required); if (o.choices) opt.addChoices(...o.choices); return opt; };
+    if (o.kind === 'integer') data.addIntegerOption(add); else data.addStringOption(add);
+  }
+  return {
+    page, lab: true, data,
+    async execute(interaction, deps = {}) {
+      const picked = {};
+      for (const o of options) { const v = o.kind === 'integer' ? interaction.options.getInteger(o.name) : interaction.options.getString(o.name); if (v != null) picked[o.param ?? o.name] = v; }
+      const { days, ...rest } = picked;
+      return postPage(interaction, deps, page, name, { ...rest, days });
+    },
+  };
+}
+
+module.exports = { postPage, pageCommand, labCommand };
