@@ -16,7 +16,7 @@ const GROUPS = [
 
 // Pages that have a drawn card (website lib/botImage/pagecards): they are posted as kind "page"; the others are still photographed.
 // Copy of the website's DRAWN_KEYS in lib/botImage/pages.js: change both together (a test compares them).
-const DRAWN = new Set(['glance', 'weekly', 'anomalies']);
+const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder']);
 
 const PAGES = [
   { key: 'glance', label: 'At a glance', path: '/dashboard/simple', group: 'balance' },
