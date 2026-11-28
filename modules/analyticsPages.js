@@ -16,7 +16,7 @@ const GROUPS = [
 
 // Pages that have a drawn card (website lib/botImage/pagecards): they are posted as kind "page"; the others are still photographed.
 // Copy of the website's DRAWN_KEYS in lib/botImage/pages.js: change both together (a test compares them).
-const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder', 'rank-odds', 'change-points', 'stability', 'confidence', 'daily-range', 'period-compare', 'pick-vs-win', 'meta-diversity', 'move-together', 'patch-slope', 'beeswarm', 'stripes', 'meta-horizon', 'meta-health', 'watchlist', 'weather', 'map-jungle', 'map-canyon', 'map-cavern', 'map-park', 'item-twins', 'clusters', 'skill-gap', 'gap-response', 'round-check', 'data-health', 'data-atlas', 'discovery', 'loadouts', 'squad', 'damage', 'equipment', 'kit-trends']);
+const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder', 'rank-odds', 'change-points', 'stability', 'confidence', 'daily-range', 'period-compare', 'pick-vs-win', 'meta-diversity', 'move-together', 'patch-slope', 'beeswarm', 'stripes', 'meta-horizon', 'meta-health', 'watchlist', 'weather', 'map-jungle', 'map-canyon', 'map-cavern', 'map-park', 'item-twins', 'clusters', 'skill-gap', 'gap-response', 'round-check', 'data-health', 'data-atlas', 'discovery', 'loadouts', 'squad', 'damage', 'equipment', 'kit-trends', 'forecast', 'rank-flow']);
 
 const PAGES = [
   { key: 'glance', label: 'At a glance', path: '/dashboard/simple', group: 'balance' },
@@ -30,6 +30,8 @@ const PAGES = [
   { key: 'move-together', label: 'Move together', path: '/dashboard/move-together', group: 'balance' },
   { key: 'weekly', label: 'Weekly report', path: '/dashboard/weekly', group: 'balance' },
   { key: 'rank-race', label: 'Rank race', path: '/dashboard/rank-race', group: 'balance' },
+  { key: 'rank-flow', label: 'Rank flow', path: '/dashboard/rank-flow', group: 'balance' },
+  { key: 'forecast', label: 'Forecast', path: '/dashboard/forecast', group: 'balance' },
   { key: 'patch-log', label: 'Patch log', path: '/dashboard/patch-log', group: 'balance' },
   { key: 'roster', label: 'Roster table', path: '/dashboard/roster', group: 'roster' },
   { key: 'balance-bands', label: 'Balance bands', path: '/dashboard/balance-bands', group: 'roster' },

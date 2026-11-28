@@ -52,7 +52,7 @@ const analytics = require('../commands/analytics');
 
   // ── /analytics ──
   const options = analytics.data.toJSON().options;
-  assert.deepStrictEqual(options.map(o => o.name), ['page', 'type', 'days', 'lobby', 'time_range']);
+  assert.deepStrictEqual(options.map(o => o.name), ['page', 'type', 'days', 'item', 'weeks', 'lobby', 'time_range']);
   assert.ok(options.slice(1).every(o => !o.required), 'only the page is required');
   assert.deepStrictEqual(options[2].choices.map(c => c.value), [7, 14, 28, 56, 90]);
   assert.strictEqual(options[0].name, 'page'); assert.strictEqual(options[0].required, true); assert.strictEqual(options[0].autocomplete, true);
@@ -119,32 +119,45 @@ const analytics = require('../commands/analytics');
     const j = c.data.toJSON();
     assert.match(j.name, /^[a-z0-9_-]{1,32}$/);
     assert.ok(j.description.length >= 5 && j.description.length <= 100, `${j.name}: description length`);
-    assert.strictEqual((j.options ?? []).length, 0, `${j.name}: takes no options`);
+    assert.ok((j.options ?? []).length === 0 || ['forecast', 'rankflow'].includes(j.name), `${j.name}: takes no options`);
     assert.ok(find(c.page.key), `${j.name}: its page exists`);
     asked = [];
     const i = interaction(null);
     await c.execute(i, { fetchImage: async p => { asked.push(p); return png; } });
-    if (isAlias(c.page.key)) assert.ok(asked.length >= 1 && asked.every(p => p.kind !== 'page' && p.kind !== 'shot'), `${j.name}: an existing card`);
-    else assert.deepStrictEqual(asked, [{ kind: isDrawn(c.page.key) ? 'page' : 'shot', page: c.page.key }], `${j.name}: asks for its own page (a drawn card, or the photo until its card exists)`);
+    if (isAlias(c.page.key)) assert.ok(asked.length >= 1 && asked.every(p => p.kind !== 'page'), `${j.name}: an existing card`);
+    else assert.deepStrictEqual(asked, [{ kind: 'page', page: c.page.key }], `${j.name}: asks for its own drawn card`);
     assert.strictEqual(i.sent.length, 2);
     assert.strictEqual(i.sent[1].components[0].components[0].data.url, `https://example.test${c.page.path}`);
   }
   assert.strictEqual(new Set(singles.map(c => c.page.key)).size, singles.length, 'no page has two commands');
   assert.throws(() => require('../modules/pageCommand').pageCommand({ name: 'x', description: 'y', page: 'nope' }), /unknown analytics page/);
 
-  // ── the signed request for a photo ──
+  // ── the signed request: no photo kind, a 502 keeps the generic sentence ──
   const NOW = Date.parse('2026-11-27T20:30:00Z');
-  const u = new URL(buildUrl({ kind: 'shot', page: 'tierlist' }, { secret: 's', now: NOW }));
-  assert.strictEqual(u.searchParams.get('kind'), 'shot'); assert.strictEqual(u.searchParams.get('page'), 'tierlist');
-  assert.strictEqual(u.searchParams.get('g'), '10', 'a page photo is shared for ten minutes');
-  // A 502 from the site shows its own sentence; other failures keep the generic one. Both are retried once.
+  const u = new URL(buildUrl({ kind: 'page', page: 'forecast', item: 'Anky', weeks: 6 }, { secret: 's', now: NOW }));
+  assert.strictEqual(u.searchParams.get('page'), 'forecast'); assert.strictEqual(u.searchParams.get('item'), 'Anky'); assert.strictEqual(u.searchParams.get('weeks'), '6');
   let n = 0;
   const reply502 = async () => { n++; return { ok: false, status: 502, json: async () => ({ error: 'Could not photograph that page.' }) }; };
-  await assert.rejects(fetchImage({ kind: 'shot', page: 'weekly' }, { secret: 's', now: NOW, retryDelayMs: 1, fetchImpl: reply502 }), e => e.userMessage === 'Could not photograph that page.');
-  assert.strictEqual(n, 2);
-  await assert.rejects(fetchImage({ kind: 'overview' }, { secret: 's', now: NOW, retryDelayMs: 1, fetchImpl: reply502 }), e => /did not answer/.test(e.userMessage), 'other pictures keep the generic sentence');
-  await assert.rejects(fetchImage({ kind: 'shot', page: 'nope' }, { secret: 's', now: NOW, fetchImpl: async () => ({ ok: false, status: 400, json: async () => ({ error: 'Unknown page.' }) }) }), e => e.userMessage === 'Unknown page.');
-  assert.deepStrictEqual(await fetchImage({ kind: 'shot', page: 'weekly' }, { secret: 's', now: NOW, fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => png }) }), png);
+  await assert.rejects(fetchImage({ kind: 'page', page: 'weekly' }, { secret: 's', now: NOW, retryDelayMs: 1, fetchImpl: reply502 }), e => /did not answer/.test(e.userMessage), 'the site\'s own sentence is not passed on');
+  assert.strictEqual(n, 2, 'retried once');
+  assert.deepStrictEqual(await fetchImage({ kind: 'page', page: 'weekly' }, { secret: 's', now: NOW, fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => png }) }), png);
+
+  // ── /forecast and /rankflow pass their options on ──
+  const optInteraction = (strings, ints) => { const i = interaction(null); i.options = { getString: k => strings[k] ?? null, getInteger: k => ints[k] ?? null, getFocused: () => '' }; return i; };
+  const forecast = require('../commands/forecast'), rankflow = require('../commands/rankflow'), analyticsCmd = require('../commands/analytics');
+  let asked2 = [];
+  await forecast.execute(optInteraction({ item: 'Anky', type: 'dino' }, { weeks: 6 }), { fetchImage: async p => { asked2.push(p); return png; } });
+  assert.deepStrictEqual(asked2, [{ kind: 'page', page: 'forecast', type: 'dino', item: 'Anky', weeks: 6 }], '/forecast sends item, type and weeks');
+  asked2 = [];
+  await forecast.execute(optInteraction({}, {}), { fetchImage: async p => { asked2.push(p); return png; } });
+  assert.deepStrictEqual(asked2, [{ kind: 'page', page: 'forecast' }], '/forecast with nothing chosen sends no options');
+  asked2 = [];
+  await rankflow.execute(optInteraction({ type: 'weapon' }, { period: 14 }), { fetchImage: async p => { asked2.push(p); return png; } });
+  assert.deepStrictEqual(asked2, [{ kind: 'page', page: 'rank-flow', type: 'weapon', days: 14 }], '/rankflow sends type and period as days');
+  asked2 = [];
+  await analyticsCmd.execute(optInteraction({ page: 'forecast', item: 'Spider' }, { weeks: 2 }), { fetchImage: async p => { asked2.push(p); return png; } });
+  assert.deepStrictEqual(asked2, [{ kind: 'page', page: 'forecast', item: 'Spider', weeks: 2 }], '/analytics passes item and weeks to the page');
+  assert.ok(forecast.data.toJSON().options.some(o => o.name === 'weeks' && o.choices.length === 6));
 
   console.log('analytics: ok');
 })().catch(e => { console.error(e); process.exit(1); });

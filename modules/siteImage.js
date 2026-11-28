@@ -5,7 +5,6 @@ const crypto = require('crypto');
 
 const BASE = () => `${(process.env.WEBSITE_URL || 'https://www.primalpursuitrblx.com').replace(/\/+$/, '')}/api/bot/image`;
 const TIMEOUT_MS = 20_000;
-const SHOT_TIMEOUT_MS = 60_000;   // a page photo starts a browser on the site, so it may take a while on a cold start
 
 // Same rule as the site: every parameter but the signature, sorted, empty ones left out.
 function canonical(params) {
@@ -67,7 +66,7 @@ async function fetchImage(params, { fetchImpl = fetch, retryDelayMs = 400, repub
   let last, republished = false, failures = 0;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      const res = await fetchImpl(url, { signal: AbortSignal.timeout(params.kind === 'shot' ? SHOT_TIMEOUT_MS : TIMEOUT_MS) });
+      const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (res.ok) return Buffer.from(await res.arrayBuffer());
       let reason = '';
       try { reason = (await res.json())?.error ?? ''; } catch { /* not JSON */ }
@@ -81,7 +80,7 @@ async function fetchImage(params, { fetchImpl = fetch, retryDelayMs = 400, repub
         await new Promise(r => setTimeout(r, republishDelayMs));
         continue;
       }
-      last = new SiteImageError(`site answered ${res.status} ${reason}`, { status: res.status, userMessage: params.kind === 'shot' && res.status === 502 && reason ? reason : undefined });
+      last = new SiteImageError(`site answered ${res.status} ${reason}`, { status: res.status });
     } catch (err) {
       if (err instanceof SiteImageError && err.status && err.status < 500) throw err;
       last = err instanceof SiteImageError ? err : new SiteImageError(`request failed: ${err.message}`);

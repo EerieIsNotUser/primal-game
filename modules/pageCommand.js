@@ -3,18 +3,20 @@ const { SlashCommandBuilder } = require('discord.js');
 const { AttachmentBuilder } = require('discord.js');
 const { reply, linkRow } = require('./imageCommand');
 const { fetchImage, SiteImageError } = require('./siteImage');
-const { find, isDrawn, isAlias, ALIAS } = require('./analyticsPages');
+const { find, isAlias, ALIAS } = require('./analyticsPages');
 
-// One analytics page as a picture. A page with a drawn card (kind "page") comes back as a card in the house style; a page not drawn yet
-// is still photographed from the site (kind "shot") until its card exists.
+// One analytics page as a picture: a card drawn in the house style (kind "page"), or, for the pages the bot already draws through its own
+// commands, those same pictures (see ALIAS in analyticsPages.js). There is no photo of the site any more.
 async function postPage(interaction, deps, page, tag, opts = {}) {
   await interaction.deferReply();
   if (isAlias(page.key)) return postAlias(interaction, deps, page, tag, opts);
   const extra = {};
   if (opts.type) extra.type = opts.type;
   if (opts.days) extra.days = opts.days;
+  if (opts.item) extra.item = String(opts.item).slice(0, 60);
+  if (opts.weeks) extra.weeks = opts.weeks;
   return reply(interaction, deps, {
-    params: { kind: isDrawn(page.key) ? 'page' : 'shot', page: page.key, ...extra },
+    params: { kind: 'page', page: page.key, ...extra },
     file: `${page.key}.png`,
     label: `Open ${page.label}`.slice(0, 80),
     path: page.path,
