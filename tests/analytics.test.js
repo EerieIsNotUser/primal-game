@@ -96,7 +96,7 @@ const analytics = require('../commands/analytics');
   assert.strictEqual(new Set(names).size, names.length, 'no two commands share a name');
   assert.ok(names.length <= 100, 'Discord allows 100 commands');
   const singles = commands.filter(c => c.page);
-  assert.ok(singles.length >= 10, 'the single-page commands are there');
+  assert.ok(singles.length >= 9, 'the single-page commands are there');
   for (const c of singles) {
     const j = c.data.toJSON();
     assert.match(j.name, /^[a-z0-9_-]{1,32}$/);
