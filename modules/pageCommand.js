@@ -1,19 +1,38 @@
 'use strict';
 const { SlashCommandBuilder } = require('discord.js');
-const { reply } = require('./imageCommand');
-const { find, isDrawn } = require('./analyticsPages');
+const { AttachmentBuilder } = require('discord.js');
+const { reply, linkRow } = require('./imageCommand');
+const { fetchImage, SiteImageError } = require('./siteImage');
+const { find, isDrawn, isAlias, ALIAS } = require('./analyticsPages');
 
 // One analytics page as a picture. A page with a drawn card (kind "page") comes back as a card in the house style; a page not drawn yet
 // is still photographed from the site (kind "shot") until its card exists.
-async function postPage(interaction, deps, page, tag) {
+async function postPage(interaction, deps, page, tag, opts = {}) {
   await interaction.deferReply();
+  if (isAlias(page.key)) return postAlias(interaction, deps, page, tag, opts);
+  const extra = {};
+  if (opts.type) extra.type = opts.type;
+  if (opts.days) extra.days = opts.days;
   return reply(interaction, deps, {
-    params: { kind: isDrawn(page.key) ? 'page' : 'shot', page: page.key },
+    params: { kind: isDrawn(page.key) ? 'page' : 'shot', page: page.key, ...extra },
     file: `${page.key}.png`,
     label: `Open ${page.label}`.slice(0, 80),
     path: page.path,
     tag,
   });
+}
+
+// A page the bot already draws through its own commands: one or more pictures of the existing kinds, with the same defaults as that command.
+async function postAlias(interaction, deps, page, tag, opts = {}) {
+  const get = deps.fetchImage ?? fetchImage, a = ALIAS[page.key];
+  const base = { lobby: opts.lobby ?? 'main', range: opts.range ?? a.range, size: 'all' };
+  try {
+    const pngs = await Promise.all(a.kinds.map(kind => get({ kind, ...base })));
+    return await interaction.editReply({ files: pngs.map((png, i) => new AttachmentBuilder(png, { name: `${page.key}${pngs.length > 1 ? `-${i + 1}` : ''}.png` })), components: [linkRow(`Open ${page.label}`.slice(0, 80), page.path)] });
+  } catch (err) {
+    if (!(err instanceof SiteImageError) || err.status >= 500 || err.status === 0 || err.status === 401) console.error(`[${tag}]`, err.message);
+    return interaction.editReply(err instanceof SiteImageError ? err.userMessage : 'Something went wrong drawing that.');
+  }
 }
 
 // A command that always posts the same page (for example /weekly).

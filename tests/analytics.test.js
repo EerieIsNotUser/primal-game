@@ -4,7 +4,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { PAGES, GROUPS, find, search, DRAWN, isDrawn } = require('../modules/analyticsPages');
+const { PAGES, GROUPS, find, search, DRAWN, isDrawn, isAlias } = require('../modules/analyticsPages');
 const { buildUrl, fetchImage, SiteImageError } = require('../modules/siteImage');
 const analytics = require('../commands/analytics');
 
@@ -52,12 +52,14 @@ const analytics = require('../commands/analytics');
 
   // ── /analytics ──
   const options = analytics.data.toJSON().options;
-  assert.strictEqual(options.length, 1);
+  assert.deepStrictEqual(options.map(o => o.name), ['page', 'type', 'days', 'lobby', 'time_range']);
+  assert.ok(options.slice(1).every(o => !o.required), 'only the page is required');
+  assert.deepStrictEqual(options[2].choices.map(c => c.value), [7, 14, 28, 56, 90]);
   assert.strictEqual(options[0].name, 'page'); assert.strictEqual(options[0].required, true); assert.strictEqual(options[0].autocomplete, true);
 
-  const interaction = (page, focused = '') => {
+  const interaction = (page, focused = '', picked = {}) => {
     const sent = [];
-    return { sent, options: { getString: () => page, getFocused: () => focused }, deferReply: async () => sent.push('defer'), editReply: async x => sent.push(x), reply: async x => sent.push({ replied: x }), respond: async c => sent.push({ choices: c }) };
+    return { sent, options: { getString: n => (n === 'page' ? page : (picked[n] ?? null)), getInteger: n => picked[n] ?? null, getFocused: () => focused }, deferReply: async () => sent.push('defer'), editReply: async x => sent.push(x), reply: async x => sent.push({ replied: x }), respond: async c => sent.push({ choices: c }) };
   };
   const ac = interaction(null, 'weather');
   await analytics.autocomplete(ac);
@@ -66,11 +68,23 @@ const analytics = require('../commands/analytics');
   let asked = [];
   const ok = interaction('tierlist');
   await analytics.execute(ok, { fetchImage: async p => { asked.push(p); return png; } });
-  assert.deepStrictEqual(asked, [{ kind: 'shot', page: 'tierlist' }]);
+  const base = { lobby: 'main', range: '7d', size: 'all' };
+  assert.deepStrictEqual(asked, ['tiers_dino', 'tiers_weapon', 'tiers_vehicle'].map(kind => ({ kind, ...base })), 'the tier list page is the three tier list cards, never a photo');
   assert.strictEqual(ok.sent[0], 'defer'); assert.strictEqual(ok.sent.length, 2, 'one reply after the defer');
-  assert.strictEqual(ok.sent[1].files[0].name, 'tierlist.png');
+  assert.deepStrictEqual(ok.sent[1].files.map(f => f.name), ['tierlist-1.png', 'tierlist-2.png', 'tierlist-3.png']);
   const btn = ok.sent[1].components[0].components[0].data;
   assert.strictEqual(btn.url, 'https://example.test/dashboard/tierlist'); assert.strictEqual(btn.label, 'Open Tier list');
+
+  // Options pass through: lobby and period reach an existing card, type and days reach a drawn page.
+  asked = [];
+  await analytics.execute(interaction('tierlist', '', { lobby: 'pro', time_range: '30d' }), { fetchImage: async p => { asked.push(p); return png; } });
+  assert.ok(asked.length === 3 && asked.every(p => p.lobby === 'pro' && p.range === '30d'));
+  asked = [];
+  await analytics.execute(interaction('roster', '', { type: 'weapon', days: 14 }), { fetchImage: async p => { asked.push(p); return png; } });
+  assert.deepStrictEqual(asked, [{ kind: 'page', page: 'roster', type: 'weapon', days: 14 }]);
+  asked = [];
+  await analytics.execute(interaction('roster'), { fetchImage: async p => { asked.push(p); return png; } });
+  assert.deepStrictEqual(asked, [{ kind: 'page', page: 'roster' }], 'no option, no extra parameter');
 
   asked = [];
   const bad = interaction('traffic');
@@ -110,7 +124,8 @@ const analytics = require('../commands/analytics');
     asked = [];
     const i = interaction(null);
     await c.execute(i, { fetchImage: async p => { asked.push(p); return png; } });
-    assert.deepStrictEqual(asked, [{ kind: isDrawn(c.page.key) ? 'page' : 'shot', page: c.page.key }], `${j.name}: asks for its own page (a drawn card, or the photo until its card exists)`);
+    if (isAlias(c.page.key)) assert.ok(asked.length >= 1 && asked.every(p => p.kind !== 'page' && p.kind !== 'shot'), `${j.name}: an existing card`);
+    else assert.deepStrictEqual(asked, [{ kind: isDrawn(c.page.key) ? 'page' : 'shot', page: c.page.key }], `${j.name}: asks for its own page (a drawn card, or the photo until its card exists)`);
     assert.strictEqual(i.sent.length, 2);
     assert.strictEqual(i.sent[1].components[0].components[0].data.url, `https://example.test${c.page.path}`);
   }

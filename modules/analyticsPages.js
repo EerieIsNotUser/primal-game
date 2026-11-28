@@ -16,7 +16,7 @@ const GROUPS = [
 
 // Pages that have a drawn card (website lib/botImage/pagecards): they are posted as kind "page"; the others are still photographed.
 // Copy of the website's DRAWN_KEYS in lib/botImage/pages.js: change both together (a test compares them).
-const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder', 'rank-odds', 'change-points', 'stability', 'confidence', 'daily-range', 'period-compare', 'pick-vs-win', 'meta-diversity', 'move-together', 'patch-slope', 'beeswarm', 'stripes', 'meta-horizon', 'meta-health', 'watchlist']);
+const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder', 'rank-odds', 'change-points', 'stability', 'confidence', 'daily-range', 'period-compare', 'pick-vs-win', 'meta-diversity', 'move-together', 'patch-slope', 'beeswarm', 'stripes', 'meta-horizon', 'meta-health', 'watchlist', 'weather', 'map-jungle', 'map-canyon', 'map-cavern', 'map-park']);
 
 const PAGES = [
   { key: 'glance', label: 'At a glance', path: '/dashboard/simple', group: 'balance' },
@@ -98,6 +98,22 @@ function search(query, limit = 25) {
   return [...starts, ...inside].slice(0, limit).map(row);
 }
 
-const isDrawn = key => DRAWN.has(key);
+// Pages the bot already draws through its own commands (/tierlist, /mapchart, /peaktimes ...): they post those pictures with the same default
+// period, so every page of the site comes back as one of the bot's cards and none is a photograph.
+const ALIAS = {
+  tierlist: { kinds: ['tiers_dino', 'tiers_weapon', 'tiers_vehicle'], range: '7d' },
+  winrate: { kinds: ['leaders'], range: '7d' },
+  gamestats: { kinds: ['overview', 'popular'], range: '30d' },
+  maps: { kinds: ['maps'], range: '30d' },
+  'peak-times': { kinds: ['peak'], range: '30d' },
+  matchups: { kinds: ['matchups'], range: '7d' },
+  'level-ladder': { kinds: ['ladder'], range: '30d' },
+  lobby: { kinds: ['lobbies'], range: '30d' },
+  'pro-vs-public': { kinds: ['lobbies'], range: '30d' },
+  'double-trouble': { kinds: ['modes'], range: '30d' },
+  'patch-log': { kinds: ['patchcompare'], range: '30d' },
+};
+const isAlias = key => Object.prototype.hasOwnProperty.call(ALIAS, key);
+const isDrawn = key => DRAWN.has(key) || isAlias(key);
 
-module.exports = { PAGES, GROUPS, GROUP_NAME, DRAWN, isDrawn, find, search };
+module.exports = { PAGES, GROUPS, GROUP_NAME, DRAWN, ALIAS, isAlias, isDrawn, find, search };
