@@ -16,6 +16,7 @@ async function postPage(interaction, deps, page, tag, opts = {}) {
   if (opts.item) extra.item = String(opts.item).slice(0, 60);
   if (opts.weeks) extra.weeks = opts.weeks;
   for (const k of ['item2', 'map', 'weather', 'mode']) if (opts[k]) extra[k] = String(opts[k]).slice(0, 60);
+  if (opts.points != null) extra.points = opts.points;
   return reply(interaction, deps, {
     params: { kind: 'page', page: page.key, ...extra },
     file: `${page.key}.png`,

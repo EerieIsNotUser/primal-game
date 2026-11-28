@@ -17,7 +17,7 @@ const GROUPS = [
 
 // Pages that have a drawn card (website lib/botImage/pagecards): they are posted as kind "page"; the others are still photographed.
 // Copy of the website's DRAWN_KEYS in lib/botImage/pages.js: change both together (a test compares them).
-const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder', 'rank-odds', 'change-points', 'stability', 'confidence', 'daily-range', 'period-compare', 'pick-vs-win', 'meta-diversity', 'move-together', 'patch-slope', 'beeswarm', 'stripes', 'meta-horizon', 'meta-health', 'watchlist', 'weather', 'map-jungle', 'map-canyon', 'map-cavern', 'map-park', 'item-twins', 'clusters', 'skill-gap', 'gap-response', 'round-check', 'data-health', 'data-atlas', 'discovery', 'loadouts', 'squad', 'damage', 'equipment', 'kit-trends', 'forecast', 'rank-flow', 'versus', 'dossier', 'specialists', 'skill-curve', 'weather-picks', 'item-clock', 'level-grid', 'mvp-board', 'duo', 'new-items', 'spotlight', 'patch-impact', 'mode-gap']);
+const DRAWN = new Set(['glance', 'weekly', 'anomalies', 'records', 'calendar', 'rank-race', 'round-tape', 'roster', 'balance-bands', 'pick-map', 'roster-wall', 'sample-ladder', 'rank-odds', 'change-points', 'stability', 'confidence', 'daily-range', 'period-compare', 'pick-vs-win', 'meta-diversity', 'move-together', 'patch-slope', 'beeswarm', 'stripes', 'meta-horizon', 'meta-health', 'watchlist', 'weather', 'map-jungle', 'map-canyon', 'map-cavern', 'map-park', 'item-twins', 'clusters', 'skill-gap', 'gap-response', 'round-check', 'data-health', 'data-atlas', 'discovery', 'loadouts', 'squad', 'damage', 'equipment', 'kit-trends', 'forecast', 'rank-flow', 'versus', 'dossier', 'specialists', 'skill-curve', 'weather-picks', 'item-clock', 'level-grid', 'mvp-board', 'duo', 'new-items', 'spotlight', 'patch-impact', 'mode-gap', 'counter', 'buildcheck', 'upsets', 'whatif']);
 
 const PAGES = [
   { key: 'glance', label: 'At a glance', path: '/dashboard/simple', group: 'balance' },
@@ -91,6 +91,10 @@ const PAGES = [
   { key: 'spotlight', label: 'Spotlight', path: '/dashboard/pick-win-path', group: 'lab', own: true },
   { key: 'patch-impact', label: 'Patch impact', path: '/dashboard/patch-log', group: 'lab', own: true },
   { key: 'mode-gap', label: 'Mode gap', path: '/dashboard/double-trouble', group: 'lab', own: true },
+  { key: 'counter', label: 'Counters', path: '/dashboard/matchups', group: 'lab', own: true },
+  { key: 'buildcheck', label: 'Build check', path: '/dashboard/loadouts', group: 'lab', own: true },
+  { key: 'upsets', label: 'Upsets', path: '/dashboard/matchups', group: 'lab', own: true },
+  { key: 'whatif', label: 'What if', path: '/dashboard/forecast', group: 'lab', own: true },
 ];
 
 const GROUP_NAME = new Map(GROUPS);

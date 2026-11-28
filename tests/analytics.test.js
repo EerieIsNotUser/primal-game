@@ -134,7 +134,7 @@ const analytics = require('../commands/analytics');
 
   // ── the lab commands ──
   const lab = commands.filter(c => c.lab);
-  assert.strictEqual(lab.length, 13, 'thirteen lab commands');
+  assert.strictEqual(lab.length, 17, 'seventeen lab commands');
   for (const c of lab) {
     const j = c.data.toJSON(), req = (j.options ?? []).map(o => !!o.required);
     assert.deepStrictEqual(req, [...req].sort((a, b) => Number(b) - Number(a)), `${j.name}: required options come first`);
@@ -150,6 +150,9 @@ const analytics = require('../commands/analytics');
   assert.deepStrictEqual(await ask(mvpCmd, { type: 'weapon' }, { days: 14 }), [{ kind: 'page', page: 'mvp-board', type: 'weapon', days: 14 }]);
   assert.deepStrictEqual(await ask(wxCmd, { weather: 'Hurricane' }), [{ kind: 'page', page: 'weather-picks', weather: 'Hurricane' }]);
   assert.strictEqual((await ask(require('../commands/newitems'), {})).length, 1);
+  const whatifCmd = require('../commands/whatif');
+  assert.deepStrictEqual(await ask(whatifCmd, { item: 'Anky' }, { points: -3 }), [{ kind: 'page', page: 'whatif', item: 'Anky', points: -3 }], '/whatif sends a negative number');
+  assert.deepStrictEqual(await ask(require('../commands/counter'), { item: 'T-Rex' }), [{ kind: 'page', page: 'counter', item: 'T-Rex' }]);
   // a plain sentence from the site (an item that matches nothing) reaches the user
   const missing = oi({ item: 'Nope', item2: 'Anky' }, {});
   await versusCmd.execute(missing, { fetchImage: async () => { throw new SiteImageError('bad', { status: 400, userMessage: 'I could not find an item called "Nope".' }); } });
