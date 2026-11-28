@@ -4,7 +4,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { PAGES, GROUPS, find, search } = require('../modules/analyticsPages');
+const { PAGES, GROUPS, find, search, DRAWN, isDrawn } = require('../modules/analyticsPages');
 const { buildUrl, fetchImage, SiteImageError } = require('../modules/siteImage');
 const analytics = require('../commands/analytics');
 
@@ -88,6 +88,10 @@ const analytics = require('../commands/analytics');
   console.error = quiet;
   assert.match(weird.sent[1], /Something went wrong/);
 
+  // Drawn pages are asked for as cards, the rest as photos (until every page has its card).
+  assert.ok([...DRAWN].every(k => find(k)), 'every drawn page is a listed page');
+  assert.ok(isDrawn('glance') && !isDrawn('nope'));
+
   // ── the one-page commands ──
   const dir = path.join(__dirname, '..', 'commands');
   const commands = fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(f => require(path.join(dir, f)));
@@ -106,7 +110,7 @@ const analytics = require('../commands/analytics');
     asked = [];
     const i = interaction(null);
     await c.execute(i, { fetchImage: async p => { asked.push(p); return png; } });
-    assert.deepStrictEqual(asked, [{ kind: 'shot', page: c.page.key }], `${j.name}: asks for its own page`);
+    assert.deepStrictEqual(asked, [{ kind: isDrawn(c.page.key) ? 'page' : 'shot', page: c.page.key }], `${j.name}: asks for its own page (a drawn card, or the photo until its card exists)`);
     assert.strictEqual(i.sent.length, 2);
     assert.strictEqual(i.sent[1].components[0].components[0].data.url, `https://example.test${c.page.path}`);
   }

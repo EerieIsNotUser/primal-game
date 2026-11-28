@@ -14,6 +14,10 @@ const GROUPS = [
   ['tools', 'Tools'],
 ];
 
+// Pages that have a drawn card (website lib/botImage/pagecards): they are posted as kind "page"; the others are still photographed.
+// Copy of the website's DRAWN_KEYS in lib/botImage/pages.js: change both together (a test compares them).
+const DRAWN = new Set(['glance', 'weekly', 'anomalies']);
+
 const PAGES = [
   { key: 'glance', label: 'At a glance', path: '/dashboard/simple', group: 'balance' },
   { key: 'tierlist', label: 'Tier list', path: '/dashboard/tierlist', group: 'balance' },
@@ -94,4 +98,6 @@ function search(query, limit = 25) {
   return [...starts, ...inside].slice(0, limit).map(row);
 }
 
-module.exports = { PAGES, GROUPS, GROUP_NAME, find, search };
+const isDrawn = key => DRAWN.has(key);
+
+module.exports = { PAGES, GROUPS, GROUP_NAME, DRAWN, isDrawn, find, search };

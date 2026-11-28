@@ -1,14 +1,14 @@
 'use strict';
 const { SlashCommandBuilder } = require('discord.js');
 const { reply } = require('./imageCommand');
-const { find } = require('./analyticsPages');
+const { find, isDrawn } = require('./analyticsPages');
 
-// One analytics page as a picture. The website opens the real page in a browser and sends back a high-resolution photo of it
-// (/api/bot/image, kind "shot"), so a command shows exactly what the page shows and new data appears with no change here.
+// One analytics page as a picture. A page with a drawn card (kind "page") comes back as a card in the house style; a page not drawn yet
+// is still photographed from the site (kind "shot") until its card exists.
 async function postPage(interaction, deps, page, tag) {
   await interaction.deferReply();
   return reply(interaction, deps, {
-    params: { kind: 'shot', page: page.key },
+    params: { kind: isDrawn(page.key) ? 'page' : 'shot', page: page.key },
     file: `${page.key}.png`,
     label: `Open ${page.label}`.slice(0, 80),
     path: page.path,
