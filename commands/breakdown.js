@@ -18,7 +18,7 @@ module.exports = {
     .setDescription('Win rates split by lobby level, game mode, or Main Game vs Pro Lobbies')
     .addStringOption(o => o.setName('by').setDescription('How to split the rounds').setRequired(true).addChoices(
       { name: 'Lobby level (level ladder)', value: 'level' },
-      { name: 'Game mode (Normal vs Double Trouble)', value: 'mode' },
+      { name: 'Game mode (Normal, Double Trouble, Infection)', value: 'mode' },
       { name: 'Lobby type (Main Game vs Pro Lobbies)', value: 'lobby' },
     ))
     .addStringOption(o => o.setName('lobby').setDescription('Lobby type (default: Main Game; ignored when splitting by lobby type)').addChoices(...LOBBIES))

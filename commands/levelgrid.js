@@ -6,6 +6,6 @@ module.exports = labCommand({
   name: 'levelgrid',
   description: 'Dinosaur level against survivor level, as a grid',
   page: 'level-grid',
-  options: [{ kind: 'string', name: 'mode', description: 'Game mode', choices: [{ name: 'Normal', value: 'Normal' }, { name: 'Double Trouble', value: 'Double Trouble' }] }
+  options: [{ kind: 'string', name: 'mode', description: 'Game mode', choices: [{ name: 'Normal', value: 'Normal' }, { name: 'Double Trouble', value: 'Double Trouble' }, { name: 'Infection', value: 'Infection' }] }
   ],
 });

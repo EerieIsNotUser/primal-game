@@ -1,6 +1,6 @@
 // ─── Balance Report (v3 — stat card, fixed schema) ────────────────────────
 // Posts weekly to REPORT_CHANNEL_ID, also triggered via /balancereport.
-// Compares this week to last week. Game modes: Normal, Double Trouble.
+// Compares this week to last week. Game modes: Normal, Double Trouble, Infection.
 
 const { AttachmentBuilder } = require('discord.js');
 const { buildBalanceReportCard } = require('./chart');
