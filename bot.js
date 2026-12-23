@@ -190,7 +190,7 @@ app.post('/github-webhook', express.raw({ type: '*/*' }), async (req, res) => {
 // Mounted before the body parser so a request without the key is refused before its body is read.
 // (express.json() also unzips a gzip body, so the game can send `Compress = Enum.HttpCompression.Gzip` with no change here.)
 const { requireIngestKey } = require('./modules/ingestAuth');
-app.use('/api', requireIngestKey);
+app.use('/api', requireIngestKey); // covers every /api route, so routes don't repeat it
 
 app.use(express.json());
 
@@ -426,7 +426,7 @@ const { normalizeRound } = require('./modules/roundPayload');
 let lastInvalidRoundAlertAt = 0;
 
 const watchFields = require('./modules/fieldWatch').create();
-app.post('/api/round-complete', requireIngestKey, asyncRoute(async (req, res) => {
+app.post('/api/round-complete', asyncRoute(async (req, res) => {
   // Validate everything before anything is queued: a bad payload is a bounded 400, never a half-written round.
   const parsed = normalizeRound(req.body);
   if (!parsed.ok) {
@@ -482,7 +482,7 @@ const playerQueue = require('./modules/playerDataQueue').create({
 });
 let lastPlayerDataAlertAt = 0;
 
-app.post('/api/player-data', requireIngestKey, (req, res) => {
+app.post('/api/player-data', (req, res) => {
   const { rows, rejected, error } = normalizePayload(req.body);
 
   if (error || rows.length === 0) {

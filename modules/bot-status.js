@@ -34,9 +34,11 @@ async function updateStatusMessage(client, supabase) {
     const color  = status === 'Online' ? 0x57F287 : status === 'Unstable' ? 0xFEE75C : 0xED4245;
     const icon   = status === 'Online' ? '🟢'     : status === 'Unstable' ? '🟡'     : '🔴';
 
+    // 'estimated' uses Postgres's own row estimate on a table this big: an exact
+    // count of ~5 million rows took 2.3 s of database time every 10 minutes.
     const { count: totalRounds } = await supabase
       .from('round_logs')
-      .select('*', { count: 'exact', head: true });
+      .select('*', { count: 'estimated', head: true });
 
     const lastSuccessStr = state.lastSuccessAt
       ? `<t:${Math.floor(state.lastSuccessAt.getTime() / 1000)}:R>`
