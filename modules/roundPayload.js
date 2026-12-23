@@ -88,7 +88,7 @@ function normalizeRound(reqBody, { now = Date.now() } = {}) {
     Round_NumPlayers_WithDinoTrackers, Round_NumPlayers_WithMines, Round_NumPlayers_WithGamepassWeapons,
     Round_DinosaursUsed, Round_VehiclesUsed, Round_WeaponsUsed,
     Round_MVP_EquippedVehicle, Round_MVP_EquippedWeapon, Round_MVP_Damage,
-    Round_Players,
+    Round_Players, Round_IsInfection,
   } = body;
 
   // ── Required ────────────────────────────────────────────────────────────────
@@ -134,13 +134,22 @@ function normalizeRound(reqBody, { now = Date.now() } = {}) {
   };
   const count = (v, name) => { const n = num(v, name, true); return n === null ? 0 : n; };
 
+  // Infection rounds: either Round_Game_Mode = "Infection" (any casing) or
+  // Round_IsInfection = true. Survivors lasting to the end of an Infection round is
+  // sent as HumanSurvive, which is their win. In any other mode HumanSurvive is
+  // stored as sent: until the game labels the mode it is the only trace those
+  // rounds leave, and relabelling them here would record survivor wins only.
+  const sentMode    = text(Round_Game_Mode, 'Round_Game_Mode');
+  const isInfection = Round_IsInfection === true || sentMode?.trim().toLowerCase() === 'infection';
+  const survivorWin = result === 'HumanEscape' || result === 'HumanWin' || (isInfection && result === 'HumanSurvive');
+
   const roundRow = {
     played_at:    playedAt,
     place_id:     placeId,
-    round_result: (result === 'HumanEscape' || result === 'HumanWin') ? 'SurvivorWin' : result,
+    round_result: survivorWin ? 'SurvivorWin' : result,
     average_level:             num(Round_AverageLevel, 'Round_AverageLevel', false),
     number_of_players:         num(Round_NumberOfPlayers, 'Round_NumberOfPlayers', true),
-    game_mode:                 text(Round_Game_Mode, 'Round_Game_Mode'),
+    game_mode:                 isInfection ? 'Infection' : sentMode,
     map,
     atmosphere_type:           text(Round_AtmosphereType, 'Round_AtmosphereType'),
     dino_player_average_level: num(Round_DinoPlayerAverageLevel, 'Round_DinoPlayerAverageLevel', false),

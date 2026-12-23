@@ -420,6 +420,7 @@ const { asyncRoute, httpErrorHandler } = require('./modules/httpErrors');
 const { normalizeRound } = require('./modules/roundPayload');
 let lastInvalidRoundAlertAt = 0;
 
+const watchFields = require('./modules/fieldWatch').create();
 app.post('/api/round-complete', requireIngestKey, asyncRoute(async (req, res) => {
   // Validate everything before anything is queued: a bad payload is a bounded 400, never a half-written round.
   const parsed = normalizeRound(req.body);
@@ -435,6 +436,7 @@ app.post('/api/round-complete', requireIngestKey, asyncRoute(async (req, res) =>
     return res.status(400).json({ error: 'Invalid round payload', issues: parsed.issues });
   }
   const { roundRow, playerRows } = parsed;
+  watchFields(req.body); // logs any field, mode or result not seen before
   if (parsed.skippedPlayers) console.log(`[round-complete] Skipped ${parsed.skippedPlayers} unusable player entr${parsed.skippedPlayers === 1 ? 'y' : 'ies'}.`);
 
   // Analyse payload for Lua-side scripting issues (best effort; never blocks the round)

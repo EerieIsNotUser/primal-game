@@ -8,7 +8,7 @@ const { EmbedBuilder } = require('discord.js');
 const LUA_ERROR_CHANNEL_ID = '1521948000690372770';
 const OWNER_ID             = '1289766186170581120';
 
-const KNOWN_RESULTS = new Set(['DinoWin', 'HumanWin', 'HumanEscape', 'SurvivorWin']);
+const KNOWN_RESULTS = new Set(['DinoWin', 'HumanWin', 'HumanEscape', 'HumanSurvive', 'SurvivorWin']);
 const KNOWN_MAPS    = new Set(['Jungle', 'Canyon', 'Cavern', 'Primal Park']);
 
 // Dedup — don't spam the same issue repeatedly within 10 minutes
