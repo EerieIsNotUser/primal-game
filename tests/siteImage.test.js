@@ -232,7 +232,9 @@ const patchcompare = require('../commands/patchcompare');
   assert.match(pc2.sent[1], /Pick a patch from the list/);
   const pc3 = interaction({}); await patchcompare.execute(pc3, { fetchImage: async () => { throw new SiteImageError('x', { status: 404, userMessage: 'No rounds match that selection.' }); } });
   assert.match(pc3.sent[1], /Nothing to compare yet/);
-  const patchDb = { from: table => { assert.equal(table, 'balance_changes'); const q = { select: () => q, order: () => q, limit: async () => ({ data: [{ id: 2, title: 'Gun Rework', changed_on: '2026-11-20' }, { id: 1, title: 'Vehicle tuning', changed_on: '2026-11-01' }], error: null }) }; return q; } };
+  const patchRows = [{ id: 2, title: 'Gun Rework', changed_on: '2026-11-20' }, { id: 1, title: 'Vehicle tuning', changed_on: '2026-11-01' }];
+  // The search runs in the database (ilike), so the stub applies the same match.
+  const patchDb = { from: table => { assert.equal(table, 'balance_changes'); let like = null; const q = { select: () => q, ilike: (col, pat) => { assert.equal(col, 'title'); like = pat; return q; }, order: () => q, limit: async (n) => { assert.equal(n, 25); const needle = like ? like.slice(1, -1).replace(/\\(.)/g, '$1').toLowerCase() : ''; return { data: patchRows.filter(r => r.title.toLowerCase().includes(needle)), error: null }; } }; return q; } };
   const pa = ac('gun', null); await patchcompare.autocomplete(pa, { supabase: patchDb });
   assert.deepEqual(pa.out, [{ name: 'Gun Rework (Nov 20)', value: '2' }]);
   const pa2 = ac('', null); await patchcompare.autocomplete(pa2, { supabase: patchDb });

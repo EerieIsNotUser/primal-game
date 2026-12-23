@@ -143,13 +143,13 @@ async function postMatchupData(client, supabase, overrideDates = null) {
   if (overrideDates) {
     startDate  = overrideDates.startDate;
     endDate    = overrideDates.endDate;
-    lookback   = `${startDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} – ${endDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+    lookback   = `${startDate.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' })} – ${endDate.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' })}`;
     tierLabel  = 'Custom Range';
   } else {
     const days = tier.minDays;
     endDate    = new Date();
     startDate  = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-    lookback   = `${startDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} – ${endDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+    lookback   = `${startDate.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' })} – ${endDate.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' })}`;
     tierLabel  = tier.label;
   }
 
@@ -170,17 +170,13 @@ async function postMatchupData(client, supabase, overrideDates = null) {
     ?? await client.channels.fetch(CHANNEL_ID).catch(() => null);
   if (!ch) { console.error('[matchupdata] Could not find channel'); return false; }
 
-  await ch.send({ content: `**${tierLabel} Matchup Data** — ${lookback}` });
-
-  // Per-map cards
+  // All cards go in one message (Discord allows 10 files a message): fewer requests, and they stay together.
+  const files = [];
   for (const map of ALL_MAPS) {
     const mapRows = rows.filter(r => r.map === map);
     if (mapRows.length === 0) continue;
-
     const buf = await buildMapCard(map, mapRows, tierLabel, lookback);
-    await ch.send({
-      files: [new AttachmentBuilder(buf, { name: `matchup-${map.replace(/\s+/g, '-').toLowerCase()}.png` })],
-    }).catch(err => console.error(`[matchupdata] Failed to post ${map}:`, err.message));
+    files.push(new AttachmentBuilder(buf, { name: `matchup-${map.replace(/\s+/g, '-').toLowerCase()}.png` }));
   }
 
   // MVP pairs card
@@ -194,9 +190,17 @@ async function postMatchupData(client, supabase, overrideDates = null) {
     items:       pairs,
     accentColor: '#FEE75C',
   });
-  await ch.send({
-    files: [new AttachmentBuilder(pairBuf, { name: 'matchup-pairs.png' })],
-  }).catch(err => console.error('[matchupdata] Failed to post pairs:', err.message));
+  files.push(new AttachmentBuilder(pairBuf, { name: 'matchup-pairs.png' }));
+
+  try {
+    for (let i = 0; i < files.length; i += 10) {
+      await ch.send({ content: i === 0 ? `**${tierLabel} Matchup Data** — ${lookback}` : undefined, files: files.slice(i, i + 10) });
+    }
+  } catch (err) {
+    // Not posted: leave the state alone so the next run tries again.
+    console.error('[matchupdata] Failed to post:', err.message);
+    return false;
+  }
 
   // Update state (skip if override dates)
   if (!overrideDates) {

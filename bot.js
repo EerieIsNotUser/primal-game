@@ -242,7 +242,7 @@ async function postBatchSummary(rows) {
 
     const firstRound = new Date(rows[0].played_at);
     const lastRound  = new Date(rows[rows.length - 1].played_at);
-    const dateRange  = `${firstRound.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${lastRound.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    const dateRange  = `${firstRound.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' })} – ${lastRound.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' })}`;
 
     // ── Stat card ─────────────────────────────────────────────────────────
     const { buildStatCard } = require('./modules/chart');
@@ -319,7 +319,7 @@ async function postWinRateUpdate(rows) {
 
     const firstRound = new Date(rows[0].played_at);
     const lastRound  = new Date(rows[rows.length - 1].played_at);
-    const dateRange  = `${firstRound.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${lastRound.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    const dateRange  = `${firstRound.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' })} – ${lastRound.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' })}`;
 
     const totalDinoWins     = rows.filter(r => r.round_result === 'DinoWin').length;
     const totalDinoWinPct   = Math.round((totalDinoWins / rows.length) * 100);

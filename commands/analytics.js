@@ -21,7 +21,7 @@ module.exports = {
     .addStringOption(o => o.setName('time_range').setDescription('Time period (pages shared with /tierlist, /mapchart and the like)').addChoices(...RANGES)),
 
   async autocomplete(interaction) {
-    await interaction.respond(search(interaction.options.getFocused()));
+    await interaction.respond(search(interaction.options.getFocused())).catch(() => {}); // the lookup can expire while the user types
   },
 
   async execute(interaction, deps = {}) {

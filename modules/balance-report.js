@@ -117,8 +117,8 @@ async function buildReport(supabase) {
     ? adoption.slice(0, 3).map(a => `${a.label} ${a.pct}%`).join(' · ')
     : '—';
 
-  const startStr = new Date(thisStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const endStr   = new Date(now).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const startStr = new Date(thisStart).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+  const endStr   = new Date(now).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' });
   const lookback = `${startStr} – ${endStr}`;
 
   // Build map rankings sorted by round count

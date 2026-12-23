@@ -186,8 +186,8 @@ async function postDigest(client, supabase) {
   const dinoWinPct   = Math.round((dinoWins / rows.length) * 100);
 
   const startStr = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
-    .toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-  const endStr   = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    .toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' });
+  const endStr   = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
 
   const header = `**${tier.label} Map History** — ${startStr} to ${endStr}\n` +
     `\`${rows.length} rounds · Dino ${dinoWinPct}% / Survivor ${100 - dinoWinPct}%\``;

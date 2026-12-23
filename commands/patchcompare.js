@@ -27,9 +27,12 @@ module.exports = {
     const focused = interaction.options.getFocused().toLowerCase();
     let choices = [];
     try {
-      const { data, error } = await supabase.from('balance_changes').select('id, title, changed_on').order('changed_on', { ascending: false }).order('created_at', { ascending: false }).limit(50);
+      // Search every patch in the database, not just the latest 50. % and _ are escaped so they match literally.
+      let q = supabase.from('balance_changes').select('id, title, changed_on');
+      if (focused) q = q.ilike('title', `%${focused.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+      const { data, error } = await q.order('changed_on', { ascending: false }).order('created_at', { ascending: false }).limit(25);
       if (error) throw new Error(error.message);
-      choices = (data ?? []).filter(r => r.title.toLowerCase().includes(focused)).slice(0, 25).map(r => ({ name: label(r), value: String(r.id) }));
+      choices = (data ?? []).map(r => ({ name: label(r), value: String(r.id) }));
     } catch (err) {
       console.error('[patchcompare] autocomplete:', err.message);
     }

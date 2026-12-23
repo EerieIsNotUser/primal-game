@@ -146,8 +146,8 @@ async function postTierList(client, supabase) {
   if (!ch) { console.error('[tierlist] Could not find channel'); return; }
 
   const startStr = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
-    .toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-  const endStr   = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    .toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' });
+  const endStr   = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
   const lookback = `${startStr} – ${endStr}`;
 
   const [topWeapons, topVehicles, topPickups] = await Promise.all([
