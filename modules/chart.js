@@ -15,12 +15,31 @@
 // font files living in modules/fonts/ — do not remove that directory.
 
 const path = require('path');
+const fs   = require('fs');
 
 // Must be set before sharp's first require triggers libvips/fontconfig
 // initialization. Safe to set even if chart.js is required multiple times.
 process.env.FONTCONFIG_PATH = path.join(__dirname, 'fonts');
 
 const sharp = require('sharp');
+
+// The PrimalGame logo used in every card header. Read once, not per card.
+// A missing or broken file is logged once and the card is drawn without it.
+const ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
+let iconFileCache;
+let iconWarned = false;
+function iconFile() {
+  if (iconFileCache === undefined) {
+    try { iconFileCache = fs.readFileSync(ICON_PATH); }
+    catch (err) { iconFileCache = null; iconLoadFailed(err); }
+  }
+  return iconFileCache;
+}
+function iconLoadFailed(err) {
+  if (iconWarned) return;
+  iconWarned = true;
+  console.error(`[chart] Card logo not drawn (${ICON_PATH}): ${err.message}`);
+}
 
 const WIDTH = 1200;
 const HEIGHT = 600;
@@ -548,7 +567,7 @@ async function buildChartCard(chartBuffer, {
   // ── Icon: load → resize → round corners ─────────────────────────────────
   let iconBuffer = null;
   try {
-    const raw = await sharp(path.join(__dirname, 'assets', 'icon.png'))
+    const raw = await sharp(iconFile())
       .resize(ICON_SZ, ICON_SZ, { fit: 'cover' })
       .png()
       .toBuffer();
@@ -560,7 +579,7 @@ async function buildChartCard(chartBuffer, {
       .composite([{ input: iconMask, blend: 'dest-in' }])
       .png()
       .toBuffer();
-  } catch (_) { /* icon.png missing — text-only header */ }
+  } catch (err) { iconLoadFailed(err); } // card is drawn without the logo
 
   // ── Stat callout boxes (right side of header) ────────────────────────────
   const BOX_W   = 160;
@@ -696,7 +715,7 @@ async function buildStatCard({
   // ── Icon ─────────────────────────────────────────────────────────────
   let iconBuffer = null;
   try {
-    const raw = await sharp(path.join(__dirname, 'assets', 'icon.png'))
+    const raw = await sharp(iconFile())
       .resize(ICON_SZ, ICON_SZ, { fit: 'cover' })
       .png()
       .toBuffer();
@@ -708,7 +727,7 @@ async function buildStatCard({
       .composite([{ input: iconMask, blend: 'dest-in' }])
       .png()
       .toBuffer();
-  } catch (_) {}
+  } catch (err) { iconLoadFailed(err); } // card is drawn without the logo
 
   // ── Header stat boxes ────────────────────────────────────────────────
   const BOX_W   = 160;
@@ -971,7 +990,7 @@ async function buildPieCard({
   // ── Icon ─────────────────────────────────────────────────────────────
   let iconBuffer = null;
   try {
-    const raw = await sharp(path.join(__dirname, 'assets', 'icon.png'))
+    const raw = await sharp(iconFile())
       .resize(ICON_SZ, ICON_SZ, { fit: 'cover' }).png().toBuffer();
     const iconMask = await sharp(Buffer.from(
       `<svg width="${ICON_SZ}" height="${ICON_SZ}" xmlns="http://www.w3.org/2000/svg">` +
@@ -979,7 +998,7 @@ async function buildPieCard({
     )).png().toBuffer();
     iconBuffer = await sharp(raw)
       .composite([{ input: iconMask, blend: 'dest-in' }]).png().toBuffer();
-  } catch (_) {}
+  } catch (err) { iconLoadFailed(err); } // card is drawn without the logo
 
   // ── Header stat boxes ────────────────────────────────────────────────
   const BOX_W   = 160;
@@ -1196,14 +1215,14 @@ async function buildTierListCard({
   // ── Icon ──────────────────────────────────────────────────────────────
   let iconBuffer = null;
   try {
-    const raw = await sharp(path.join(__dirname, 'assets', 'icon.png'))
+    const raw = await sharp(iconFile())
       .resize(ICON_SZ, ICON_SZ, { fit: 'cover' }).png().toBuffer();
     const mask = await sharp(Buffer.from(
       `<svg width="${ICON_SZ}" height="${ICON_SZ}" xmlns="http://www.w3.org/2000/svg">` +
       `<rect width="${ICON_SZ}" height="${ICON_SZ}" rx="10" fill="white"/></svg>`
     )).png().toBuffer();
     iconBuffer = await sharp(raw).composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
-  } catch (_) {}
+  } catch (err) { iconLoadFailed(err); } // card is drawn without the logo
 
   // ── Header stat boxes — only non-total stats ──────────────────────────
   const BOX_W = 160, BOX_H = 62, BOX_GAP = 10;
@@ -1415,14 +1434,14 @@ async function buildWinRateDashboard({
   // ── Icon ──────────────────────────────────────────────────────────────
   let iconBuffer = null;
   try {
-    const raw = await sharp(path.join(__dirname, 'assets', 'icon.png'))
+    const raw = await sharp(iconFile())
       .resize(ICON_SZ, ICON_SZ, { fit: 'cover' }).png().toBuffer();
     const iconMask = await sharp(Buffer.from(
       `<svg width="${ICON_SZ}" height="${ICON_SZ}" xmlns="http://www.w3.org/2000/svg">` +
       `<rect width="${ICON_SZ}" height="${ICON_SZ}" rx="10" fill="white"/></svg>`
     )).png().toBuffer();
     iconBuffer = await sharp(raw).composite([{ input: iconMask, blend: 'dest-in' }]).png().toBuffer();
-  } catch (_) {}
+  } catch (err) { iconLoadFailed(err); } // card is drawn without the logo
 
   // ── Header stat boxes ─────────────────────────────────────────────────
   const BOX_W   = 160;
@@ -1842,14 +1861,14 @@ async function buildBalanceReportCard({
   // ── Icon ──────────────────────────────────────────────────────────────
   let iconBuffer = null;
   try {
-    const raw = await sharp(path.join(__dirname, 'assets', 'icon.png'))
+    const raw = await sharp(iconFile())
       .resize(ICON_SZ, ICON_SZ, { fit: 'cover' }).png().toBuffer();
     const mask = await sharp(Buffer.from(
       `<svg width="${ICON_SZ}" height="${ICON_SZ}" xmlns="http://www.w3.org/2000/svg">` +
       `<rect width="${ICON_SZ}" height="${ICON_SZ}" rx="10" fill="white"/></svg>`
     )).png().toBuffer();
     iconBuffer = await sharp(raw).composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
-  } catch (_) {}
+  } catch (err) { iconLoadFailed(err); } // card is drawn without the logo
 
   const composites = [];
   if (iconBuffer) composites.push({ input: iconBuffer, top: ICON_Y, left: ICON_X });
@@ -2091,14 +2110,14 @@ async function buildGameStatsOverviewCard({
   // ── Icon ──────────────────────────────────────────────────────────────
   let iconBuffer = null;
   try {
-    const raw = await sharp(path.join(__dirname, 'assets', 'icon.png'))
+    const raw = await sharp(iconFile())
       .resize(ICON_SZ, ICON_SZ, { fit: 'cover' }).png().toBuffer();
     const mask = await sharp(Buffer.from(
       `<svg width="${ICON_SZ}" height="${ICON_SZ}" xmlns="http://www.w3.org/2000/svg">` +
       `<rect width="${ICON_SZ}" height="${ICON_SZ}" rx="10" fill="white"/></svg>`
     )).png().toBuffer();
     iconBuffer = await sharp(raw).composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
-  } catch (_) {}
+  } catch (err) { iconLoadFailed(err); } // card is drawn without the logo
 
   const composites = [];
   if (iconBuffer) composites.push({ input: iconBuffer, top: ICON_Y, left: ICON_X });
@@ -2307,7 +2326,7 @@ async function buildWinRateCardV2({
   const ICON_SZ = 28;
   let iconCircleBuffer = null;
   try {
-    const iconRaw = await sharp(path.join(__dirname, 'assets', 'icon.png'))
+    const iconRaw = await sharp(iconFile())
       .resize(ICON_SZ, ICON_SZ, { fit: 'cover' })
       .png()
       .toBuffer();
@@ -2320,7 +2339,7 @@ async function buildWinRateCardV2({
       .composite([{ input: iconMask, blend: 'dest-in' }])
       .png()
       .toBuffer();
-  } catch (_) {}
+  } catch (err) { iconLoadFailed(err); } // card is drawn without the logo
 
   const HEADER_H  = 100;
   const HERO_H    = 140;
@@ -2725,4 +2744,4 @@ async function buildPlayerStatsCard({
   return sharp(flat).composite([{ input: maskBuffer, blend: 'dest-in' }]).png().toBuffer();
 }
 
-module.exports = { buildLineChartImage, buildDualAxisChartImage, buildChartCard, buildStatCard, buildPieCard, buildTierListCard, buildWinRateDashboard, buildWinRateCard, buildWinRateCardV2, buildMapChartCardV2, buildBalanceReportCard, buildGameStatsOverviewCard, buildPlayerStatsCard, bucketRoundsByMap, PALETTE, MAP_COLORS };
+module.exports = { buildLineChartImage, buildDualAxisChartImage, buildChartCard, buildStatCard, buildPieCard, buildTierListCard, buildWinRateDashboard, buildWinRateCard, buildWinRateCardV2, buildMapChartCardV2, buildBalanceReportCard, buildGameStatsOverviewCard, buildPlayerStatsCard, bucketRoundsByMap, PALETTE, MAP_COLORS };module.exports._internal = { iconFile, ICON_PATH };

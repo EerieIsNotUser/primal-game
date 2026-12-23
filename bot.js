@@ -108,6 +108,12 @@ client.on('interactionCreate', async interaction => {
   }
 });
 
+// Without an 'error' listener, Node ends the whole process when the Discord client
+// raises an error (a dropped connection, a bad gateway packet). discord.js reconnects
+// by itself, so log it and keep running.
+client.on('error', (err) => console.error('[discord] Client error:', err?.message ?? err));
+client.on('shardError', (err, shardId) => console.error(`[discord] Connection error on shard ${shardId}:`, err?.message ?? err));
+
 client.login(process.env.DISCORD_TOKEN?.trim());
 
 // ── Ingestion API ────────────────────────────────────────────────────────────
