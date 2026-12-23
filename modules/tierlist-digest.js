@@ -69,11 +69,13 @@ async function determineTier(supabase) {
   const now = Date.now();
 
   for (const tier of TIERS) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('primalgame_state')
       .select('value')
       .eq('key', `tierlist_${tier.key}_at`)
-      .single();
+      .maybeSingle();
+    // A failed read is not "never posted": skip this tier rather than post it early.
+    if (error) { console.error(`[tierlist] Could not read when the ${tier.key} post last went out:`, error.message); continue; }
 
     const lastAt     = data?.value ? new Date(data.value).getTime() : 0;
     const daysSince  = (now - lastAt) / (24 * 60 * 60 * 1000);

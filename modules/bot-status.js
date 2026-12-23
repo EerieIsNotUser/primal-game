@@ -66,11 +66,13 @@ async function updateStatusMessage(client, supabase) {
     if (!ch) { console.error('[bot-status] Could not find status channel'); return; }
 
     // Try to edit existing pinned message
-    const { data: stateRow } = await supabase
+    const { data: stateRow, error: stateErr } = await supabase
       .from('primalgame_state')
       .select('value')
       .eq('key', 'status_message_id')
-      .single();
+      .maybeSingle();
+    // Without the saved message id we'd post a second status message, so skip this update instead.
+    if (stateErr) { console.error('[bot-status] Could not read the status message id, skipping this update:', stateErr.message); return; }
 
     if (stateRow?.value) {
       const existing = await ch.messages.fetch(stateRow.value).catch(() => null);

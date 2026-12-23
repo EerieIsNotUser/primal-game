@@ -75,11 +75,13 @@ async function determineTier(supabase) {
   for (const tier of TIERS) {
     if (tier.minDays === 0) return tier; // weekly always qualifies
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('primalgame_state')
       .select('value')
       .eq('key', `maphistory_${tier.key}_at`)
-      .single();
+      .maybeSingle();
+    // A failed read is not "never posted": skip this tier rather than post it early.
+    if (error) { console.error(`[maphistory] Could not read when the ${tier.key} post last went out:`, error.message); continue; }
 
     const lastAt  = data?.value ? new Date(data.value).getTime() : 0;
     const daysSince = (now - lastAt) / (24 * 60 * 60 * 1000);

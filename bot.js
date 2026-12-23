@@ -2,7 +2,7 @@ require('dotenv').config();
 const fs     = require('fs');
 const path   = require('path');
 const express = require('express');
-const { Client, GatewayIntentBits, Collection, EmbedBuilder, AttachmentBuilder } = require('discord.js');
+const { Client, GatewayIntentBits, Collection, EmbedBuilder, AttachmentBuilder, Events, MessageFlags } = require('discord.js');
 const { createClient } = require('@supabase/supabase-js');
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ async function registerCommands() {
 
 registerCommands();
 
-client.once('ready', async () => {
+client.once(Events.ClientReady, async () => {
   console.log(`PrimalGame logged in as ${client.user.tag}`);
 
   require('./modules/map-history-digest')(client, { supabase });
@@ -99,12 +99,14 @@ client.on('interactionCreate', async interaction => {
     console.log(`[cmd] /${interaction.commandName} ${Date.now() - interaction.createdTimestamp}ms total (${sinceDiscord}ms before the bot started, ${Date.now() - started}ms in the command)`);
   } catch (err) {
     console.error(`Error running /${interaction.commandName}:`, err);
-    const reply = { content: '❌ Something went wrong running that command.', ephemeral: true };
-    if (interaction.replied || interaction.deferred) {
-      await interaction.followUp(reply).catch(() => {});
-    } else {
-      await interaction.reply(reply).catch(() => {});
-    }
+    const content = 'Something went wrong running that command. Please try again in a moment.';
+    // A deferred reply is still showing "thinking", so replace it rather than adding a second message.
+    const send = interaction.deferred && !interaction.replied
+      ? interaction.editReply({ content, embeds: [], files: [], components: [] })
+      : interaction.replied
+        ? interaction.followUp({ content, flags: MessageFlags.Ephemeral })
+        : interaction.reply({ content, flags: MessageFlags.Ephemeral });
+    await send.catch((e) => console.error(`[cmd] Could not tell the user /${interaction.commandName} failed:`, e.message));
   }
 });
 
@@ -122,6 +124,7 @@ client.login(process.env.DISCORD_TOKEN?.trim());
 // the Express server has somewhere to live from day one.
 const { signatureMatches } = require('./modules/githubSignature');
 const app    = express();
+app.disable('x-powered-by');
 
 // ── GitHub push webhook (must be BEFORE express.json()) ───────────────────────
 app.post('/github-webhook', express.raw({ type: '*/*' }), async (req, res) => {
@@ -161,7 +164,7 @@ app.post('/github-webhook', express.raw({ type: '*/*' }), async (req, res) => {
           name:    `${discord} pushed an update`,
           iconURL: `https://github.com/${pusher}.png`,
         })
-        .setDescription(String(commit?.message ?? ''))
+        .setDescription(String(commit?.message ?? '').split('\n').filter(l => !/^\s*co-authored-by:/i.test(l)).join('\n').trim().slice(0, 4000) || '(no message)')
         .setThumbnail(client.user?.displayAvatarURL({ size: 256 }) ?? null)
         .addFields(
           { name: 'Branch',     value: branch,   inline: true },
@@ -352,38 +355,34 @@ async function postWinRateUpdate(rows) {
 
 async function checkAndPostSummary() {
   try {
-    const { data: stateRow } = await supabase
+    const { data: stateRow, error: stateErr } = await supabase
       .from('primalgame_state')
       .select('value')
       .eq('key', 'last_summary_at')
-      .single();
+      .maybeSingle();
+    // Without the saved position the summary would start again from the oldest round, so wait for the next check.
+    if (stateErr) { console.error('[round-complete] Could not read the summary position:', stateErr.message); return; }
 
     const lastSummaryAt = stateRow?.value ?? '1970-01-01T00:00:00Z';
 
-    const { count } = await supabase
-      .from('round_logs')
-      .select('*', { count: 'exact', head: true })
-      .gt('played_at', lastSummaryAt)
-      .neq('place_id', '100026158235338');
-
-    if ((count ?? 0) < SUMMARY_BATCH_SIZE) return;
-
-    const { data: rows } = await supabase
+    // One query: fetch up to a batch and post only when a full batch is there.
+    const { data: rows, error: rowsErr } = await supabase
       .from('round_logs')
       .select('*')
       .gt('played_at', lastSummaryAt)
       .neq('place_id', '100026158235338')
       .order('played_at', { ascending: true })
       .limit(SUMMARY_BATCH_SIZE);
-
+    if (rowsErr) { console.error('[round-complete] Could not read rounds for the summary:', rowsErr.message); return; }
     if (!rows || rows.length < SUMMARY_BATCH_SIZE) return;
 
-    await postBatchSummary(rows);
-
-    await supabase
+    // Save the new position first: if saving fails, skip the post rather than post the same rounds again.
+    const { error: saveErr } = await supabase
       .from('primalgame_state')
-      .update({ value: rows[rows.length - 1].played_at })
-      .eq('key', 'last_summary_at');
+      .upsert({ key: 'last_summary_at', value: rows[rows.length - 1].played_at });
+    if (saveErr) { console.error('[round-complete] Could not save the summary position, not posting:', saveErr.message); return; }
+
+    await postBatchSummary(rows);
   } catch (err) {
     console.error('[round-complete] Summary check failed:', err.message);
   }

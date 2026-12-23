@@ -123,11 +123,17 @@ function setup(client, { supabase }) {
   }
 
   async function scheduleNext() {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('scheduled_posts')
       .select('last_posted_at')
       .eq('id', POST_ID)
       .maybeSingle();
+    if (error) {
+      // A failed read is not "never posted": try again in an hour instead of posting now.
+      console.error('[raw-data] Could not read the last post time, retrying in 1h:', error.message);
+      setTimeout(scheduleNext, 60 * 60 * 1000);
+      return;
+    }
 
     const lastPosted = data?.last_posted_at ? new Date(data.last_posted_at).getTime() : 0;
     const elapsed = Date.now() - lastPosted;

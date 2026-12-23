@@ -11,9 +11,11 @@ const setupBotErrors = require('../modules/bot-errors');
 function thenableBuilder(result, log) {
   const b = {
     update(v) { log.push(['update', v]); return b; },
+    upsert(v) { log.push(['upsert', v]); return b; },
     select() { return b; },
     eq(k, v) { log.push(['eq', k, v]); return b; },
     single() { return b; },
+    maybeSingle() { return b; },
     then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); },
   };
   return b;
@@ -69,8 +71,8 @@ async function test(name, fn) {
     proc.emit('uncaughtException', new Error('boom'));
     await tick(50);
     assert.deepStrictEqual(exits, [1]);
-    const upd = supabase.log.find((l) => l[0] === 'update');
-    assert.ok(upd && /Error: boom/.test(upd[1].value), 'crash info saved');
+    const upd = supabase.log.find((l) => l[0] === 'upsert');
+    assert.ok(upd && upd[1].key === 'last_crash' && /Error: boom/.test(upd[1].value), 'crash info saved');
     assert.ok(client.sent.some((m) => /Uncaught Exception/.test(m.embeds[0].data.title)), 'posted');
   });
 
@@ -87,7 +89,7 @@ async function test(name, fn) {
     proc.emit('unhandledRejection', 'plain string');
     await tick(50);
     assert.deepStrictEqual(exits, [1]);
-    assert.ok(supabase.log.some((l) => l[0] === 'update' && l[1].value === 'plain string'));
+    assert.ok(supabase.log.some((l) => l[0] === 'upsert' && l[1].value === 'plain string'));
   });
 
   await test('a database error result does not stop the exit', async () => {
@@ -106,7 +108,7 @@ async function test(name, fn) {
   });
 
   await test('a hung cleanup is cut off after the timeout and still exits', async () => {
-    const hang = { from: () => ({ update() { return this; }, eq() { return this; }, then() { /* never settles */ } }) };
+    const hang = { from: () => ({ update() { return this; }, upsert() { return this; }, eq() { return this; }, then() { /* never settles */ } }) };
     const { proc, exits } = await setup({ supabase: hang, timeoutMs: 80 });
     proc.emit('uncaughtException', new Error('x'));
     await tick(40);

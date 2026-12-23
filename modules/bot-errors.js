@@ -18,8 +18,8 @@ async function postBotError(client, title, description) {
 
     const embed = new EmbedBuilder()
       .setColor(0xED4245)
-      .setTitle(`🔴 ${title}`)
-      .setDescription(description)
+      .setTitle(title)
+      .setDescription(String(description).slice(0, 4000))
       .setFooter({ text: 'PrimalGame · Bot Error Monitor' })
       .setTimestamp();
 
@@ -31,11 +31,12 @@ async function postBotError(client, title, description) {
 
 async function checkPreviousCrash(client, supabase) {
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('primalgame_state')
       .select('value')
       .eq('key', 'last_crash')
-      .single();
+      .maybeSingle();
+    if (error) { console.error('[bot-errors] Could not read the last crash record:', error.message); return; }
 
     if (!data?.value) return;
 
@@ -79,10 +80,10 @@ function withTimeout(work, ms) {
 // the result is awaited and the { error } field is checked instead.
 async function saveCrash(supabase, value) {
   try {
+    // upsert, not update: an update does nothing when the row doesn't exist yet.
     const { error } = await supabase
       .from('primalgame_state')
-      .update({ value })
-      .eq('key', 'last_crash');
+      .upsert({ key: 'last_crash', value });
     if (error) console.error('[bot-errors] Could not store crash info:', error.message);
   } catch (err) {
     console.error('[bot-errors] Could not store crash info:', err?.message ?? err);

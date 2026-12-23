@@ -176,8 +176,14 @@ function setup(client, { supabase }) {
   }
 
   async function scheduleNext() {
-    const { data } = await supabase
-      .from('primalgame_state').select('value').eq('key', 'balance_weekly_at').single();
+    const { data, error } = await supabase
+      .from('primalgame_state').select('value').eq('key', 'balance_weekly_at').maybeSingle();
+    if (error) {
+      // A failed read is not "never posted": try again in an hour instead of posting now.
+      console.error('[balance-report] Could not read the last post time, retrying in 1h:', error.message);
+      setTimeout(scheduleNext, 60 * 60 * 1000);
+      return;
+    }
     const lastPosted = data?.value ? new Date(data.value).getTime() : 0;
     const remaining  = WEEK_MS - (Date.now() - lastPosted);
 
